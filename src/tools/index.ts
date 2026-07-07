@@ -1,22 +1,8 @@
-import {
-  memoryAppend,
-  memoryAppendDefinition,
-  memoryRead,
-  memoryReadDefinition,
-  memoryRewrite,
-  memoryRewriteDefinition,
-} from "./memory";
 import { readFile, readFileDefinition } from "./readFile";
 import { runJs, runJsDefinition } from "./runJs";
 import { writeDocument, writeDocumentDefinition } from "./writeDocument";
 
-export type ToolName =
-  | "read_file"
-  | "run_js"
-  | "write_document"
-  | "memory_read"
-  | "memory_append"
-  | "memory_rewrite";
+export type ToolName = "read_file" | "run_js" | "write_document";
 
 export type ToolCall = {
   id: string;
@@ -28,9 +14,6 @@ export const toolDefinitions = [
   readFileDefinition,
   runJsDefinition,
   writeDocumentDefinition,
-  memoryReadDefinition,
-  memoryAppendDefinition,
-  memoryRewriteDefinition,
 ] as const;
 
 export async function executeTool(call: ToolCall): Promise<string> {
@@ -45,12 +28,8 @@ export async function executeTool(call: ToolCall): Promise<string> {
           readString(call.input, "filename"),
           readString(call.input, "content"),
         );
-      case "memory_read":
-        return await memoryRead();
-      case "memory_append":
-        return await memoryAppend(readString(call.input, "content"));
-      case "memory_rewrite":
-        return await memoryRewrite(readString(call.input, "content"));
+      default:
+        throw new Error(`outil inconnu: ${call.name}`);
     }
   } catch (error) {
     return `Erreur ${call.name}: ${errorMessage(error)}`;
