@@ -64,30 +64,10 @@ export async function callToolModel(
 
 function normalizeToolCalls(toolCalls: OpenAiToolCall[]) {
   return toolCalls.map((toolCall) => {
-    const rawName = toolCall.function.name;
-
-    if (!isToolName(rawName)) {
-      return {
-        id: toolCall.id,
-        name: "run_js" as const,
-        input: {
-          code: `throw new Error(${JSON.stringify(`outil inconnu: ${rawName}`)})`,
-        },
-      };
-    }
-
-    let input: Record<string, unknown> = {};
-    try {
-      const parsed = JSON.parse(toolCall.function.arguments);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        input = parsed as Record<string, unknown>;
-      }
-    } catch {}
-
     return {
       id: toolCall.id,
-      name: rawName,
-      input,
+      name: toolCall.function.name as ToolName,
+      input: JSON.parse(toolCall.function.arguments) as Record<string, unknown>,
     };
   });
 }
@@ -101,17 +81,6 @@ function normalizeStopReason(
     return "end_turn";
   }
   return "unknown";
-}
-
-function isToolName(value: string): value is ToolName {
-  return (
-    value === "read_file" ||
-    value === "run_js" ||
-    value === "write_document" ||
-    value === "memory_read" ||
-    value === "memory_append" ||
-    value === "memory_rewrite"
-  );
 }
 
 function getApiKey(): string {
