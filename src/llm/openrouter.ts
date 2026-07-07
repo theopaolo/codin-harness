@@ -108,9 +108,6 @@ function isToolName(value: string): value is ToolName {
     value === "read_file" ||
     value === "run_js" ||
     value === "write_document" ||
-    value === "memory_read" ||
-    value === "memory_append" ||
-    value === "memory_rewrite"
   );
 }
 
