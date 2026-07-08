@@ -107,7 +107,7 @@ function isToolName(value: string): value is ToolName {
   return (
     value === "read_file" ||
     value === "run_js" ||
-    value === "write_document" ||
+    value === "write_document"
   );
 }
 
