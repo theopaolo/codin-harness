@@ -24,10 +24,6 @@ export async function runHarness(
     { role: "user", content: mission },
   ];
 
-  if (options.debug) {
-    logMessages("messages initiaux", messages);
-  }
-
   for (let turnNumber = 1; turnNumber <= maxTurns; turnNumber++) {
     console.log(
       `[tour ${turnNumber}] llm → ${model} (${messages.length} msgs)…`,
@@ -97,30 +93,6 @@ function logModelTurn(turnNumber: number, turn: ModelTurn): void {
       JSON.stringify(toolUse.input),
     );
   }
-}
-
-function logMessages(title: string, messages: HarnessMessage[]): void {
-  console.log(`\n[debug] ${title}`);
-  for (const [index, message] of messages.entries()) {
-    console.log(`${index}: ${formatMessage(message)}`);
-  }
-  console.log("");
-}
-
-function formatMessage(message: HarnessMessage): string {
-  if (message.role === "assistant") {
-    const content = message.content?.trim() || "(contenu vide)";
-    const toolCalls = message.tool_calls?.length
-      ? ` tool_calls=${message.tool_calls.length}`
-      : "";
-    return `assistant ${preview(content)}${toolCalls}`;
-  }
-
-  if (message.role === "tool") {
-    return `tool ${message.tool_call_id} ${preview(message.content)}`;
-  }
-
-  return `${message.role} ${preview(message.content)}`;
 }
 
 function preview(content: string): string {

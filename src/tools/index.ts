@@ -1,8 +1,6 @@
-import { readFile, readFileDefinition } from "./readFile";
 import { runJs, runJsDefinition } from "./runJs";
-import { writeDocument, writeDocumentDefinition } from "./writeDocument";
 
-export type ToolName = "read_file" | "run_js" | "write_document";
+export type ToolName = "run_js";
 
 export type ToolCall = {
   id: string;
@@ -10,24 +8,13 @@ export type ToolCall = {
   input: Record<string, unknown>;
 };
 
-export const toolDefinitions = [
-  readFileDefinition,
-  runJsDefinition,
-  writeDocumentDefinition,
-] as const;
+export const toolDefinitions = [runJsDefinition] as const;
 
 export async function executeTool(call: ToolCall): Promise<string> {
   try {
     switch (call.name) {
-      case "read_file":
-        return await readFile(readString(call.input, "path"));
       case "run_js":
         return await runJs(readString(call.input, "code"));
-      case "write_document":
-        return await writeDocument(
-          readString(call.input, "filename"),
-          readString(call.input, "content"),
-        );
       default:
         throw new Error(`outil inconnu: ${call.name}`);
     }
