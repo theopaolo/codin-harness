@@ -16,7 +16,6 @@ export async function runHarness(
   mission: string,
   options: HarnessOptions = {},
 ): Promise<string> {
-  const maxTurns = options.maxTurns ?? MAX_TURNS;
   const model = options.model ?? Bun.env.HARNESS_MODEL ?? DEFAULT_MODEL;
 
   const messages: HarnessMessage[] = [
@@ -24,79 +23,6 @@ export async function runHarness(
     { role: "user", content: mission },
   ];
 
-  for (let turnNumber = 1; turnNumber <= maxTurns; turnNumber++) {
-    console.log(
-      `[tour ${turnNumber}] llm → ${model} (${messages.length} msgs)…`,
-    );
-
-    const llmStart = Date.now();
-
-    const turn = await callToolModel(messages, model);
-
-    console.log(
-      `[tour ${turnNumber}] llm ← ${turn.stop_reason} (${Date.now() - llmStart}ms)`,
-    );
-
-    messages.push(turn.message);
-    if (options.debug) {
-      logModelTurn(turnNumber, turn);
-    }
-
-    if (turn.stop_reason === "tool_use") {
-      for (const toolUse of turn.tool_uses) {
-        console.log(`[tour ${turnNumber}] tool → ${toolUse.name}…`);
-        const toolStart = Date.now();
-        const result = await executeTool(toolUse).catch(
-          (error) =>
-            `Erreur ${toolUse.name}: ${error instanceof Error ? error.message : String(error)}`,
-        );
-
-        console.log(
-          `[tour ${turnNumber}] tool ← ${toolUse.name} (${Date.now() - toolStart}ms)`,
-        );
-
-        logTurn(turnNumber, toolUse.name, result);
-
-        messages.push({
-          role: "tool",
-          tool_call_id: toolUse.id,
-          content: result,
-        });
-      }
-      continue;
-    }
-
-    if (turn.stop_reason === "end_turn") {
-      const finalAnswer = turn.message.content?.trim() || "(réponse vide)";
-      logTurn(turnNumber, "end_turn", finalAnswer);
-      return finalAnswer;
-    }
-  }
-
-  const message = `Arrêt propre: maximum de ${maxTurns} tours dépassé.`;
-  logTurn(maxTurns, "max_turns", message);
-  return message;
-}
-
-function logTurn(turnNumber: number, label: string, content: string): void {
-  console.log(`[tour ${turnNumber}] ${label} → ${preview(content)}`);
-}
-
-function logModelTurn(turnNumber: number, turn: ModelTurn): void {
-  const content = turn.message.content?.trim() || "(contenu vide)";
-  logTurn(turnNumber, "assistant", content);
-
-  for (const toolUse of turn.tool_uses) {
-    logTurn(
-      turnNumber,
-      `tool_call ${toolUse.name}`,
-      JSON.stringify(toolUse.input),
-    );
-  }
-}
-
-function preview(content: string): string {
-  const normalized = content.replace(/\s+/g, " ").trim();
-  if (normalized.length <= DEBUG_PREVIEW_CHARS) return normalized;
-  return `${normalized.slice(0, DEBUG_PREVIEW_CHARS)}...`;
+  const turn = await callToolModel(messages, model);
+  return JSON.stringify(turn.message, null, 2);
 }
