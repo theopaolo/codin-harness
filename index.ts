@@ -1,99 +1,22 @@
-import { runHarness } from "./src";
+const mission = process.argv.slice(2).join(" ") ||
+  "Explique en une phrase ce qu'est un agent.";
 
-type CliOptions = {
-  mission: string;
-  debug: boolean;
-  maxTurns?: number;
-  model?: string;
-};
-
-const options = parseArgsOrExit(process.argv.slice(2));
-const mission = options.mission;
-
-if (!mission) {
-  console.error('Usage: bun run index.ts [--debug] "ta mission"');
-  console.error(
-    'Exemple: bun run index.ts "Calcule 37*42 avec run_js puis écris un document Markdown"',
-  );
-  console.error(
-    'Debug: bun run index.ts --debug "Calcule 37*42 avec run_js"',
-  );
-  process.exit(1);
-}
-
-const finalAnswer = await runHarness(mission, {
-  debug: options.debug,
-  maxTurns: options.maxTurns,
-  model: options.model,
+const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${Bun.env.OPEN_ROUTER_API}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    model: "qwen/qwen3-coder-next",
+    messages: [
+      { role: "system", content: "Tu réponds en une ou deux phrases." },
+      { role: "user", content: mission },
+    ],
+  }),
 });
 
-console.log("\nRéponse finale");
-console.log("─".repeat(14));
-console.log(finalAnswer);
-
-function parseArgs(argv: string[]): CliOptions {
-  const missionParts: string[] = [];
-  let debug = false;
-  let maxTurns: number | undefined;
-  let model: string | undefined;
-
-  for (let index = 0; index < argv.length; index++) {
-    const arg = argv[index];
-
-    switch (arg) {
-      case "--":
-        break;
-      case "--debug":
-        debug = true;
-        break;
-      case "--max-turns":
-        maxTurns = readNumberFlag(argv, ++index, "--max-turns");
-        break;
-      case "--model":
-        model = readStringFlag(argv, ++index, "--model");
-        break;
-      default:
-        if (arg?.startsWith("--")) {
-          throw new Error(`Option inconnue: ${arg}`);
-        }
-        if (arg) missionParts.push(arg);
-    }
-  }
-
-  return {
-    mission: missionParts.join(" ").trim(),
-    debug,
-    maxTurns,
-    model,
-  };
-}
-
-function parseArgsOrExit(argv: string[]): CliOptions {
-  try {
-    return parseArgs(argv);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(message);
-    process.exit(1);
-  }
-}
-
-function readStringFlag(argv: string[], index: number, flag: string): string {
-  const value = argv[index];
-  if (!value || value.startsWith("--")) {
-    throw new Error(`Valeur manquante pour ${flag}`);
-  }
-  return value;
-}
-
-function readNumberFlag(
-  argv: string[],
-  index: number,
-  flag: string,
-): number {
-  const value = Number(readStringFlag(argv, index, flag));
-  if (!Number.isFinite(value) || value <= 0) {
-    throw new Error(`Valeur invalide pour ${flag}`);
-  }
-  return value;
-}
+const data = (await response.json()) as {
+  choices: { message: { content: string } }[];
+};
+console.log(data.choices[0]!.message.content);
