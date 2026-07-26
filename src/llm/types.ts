@@ -7,7 +7,7 @@ export type HarnessMessage =
   | {
       role: "assistant";
       content: string | null;
-      tool_calls?: OpenAiToolCall[];
+      tool_calls?: OpenAiCompatibleToolCall[];
     }
   | { role: "tool"; tool_call_id: string; content: string };
 
@@ -17,7 +17,7 @@ export type ModelTurn = {
   tool_uses: ToolCall[];
 };
 
-export type OpenAiToolCall = {
+export type OpenAiCompatibleToolCall = {
   id: string;
   type: "function";
   function: {

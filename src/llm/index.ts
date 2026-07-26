@@ -2,6 +2,6 @@ export { callToolModel } from "./openrouter";
 export type {
   HarnessMessage,
   ModelTurn,
-  OpenAiToolCall,
+  OpenAiCompatibleToolCall,
   StopReason,
 } from "./types";

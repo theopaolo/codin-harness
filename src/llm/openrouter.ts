@@ -2,7 +2,7 @@ import { toolDefinitions, type ToolName } from "../tools";
 import type {
   HarnessMessage,
   ModelTurn,
-  OpenAiToolCall,
+  OpenAiCompatibleToolCall,
   StopReason,
 } from "./types";
 
@@ -13,11 +13,12 @@ type ChatCompletionResponse = {
     finish_reason?: string;
     message?: {
       content?: string | null;
-      tool_calls?: OpenAiToolCall[];
+      tool_calls?: OpenAiCompatibleToolCall[];
     };
   }[];
 };
 
+// C'est ici qu'on va envoyer notre message au LLM extérieur au harness.
 export async function callToolModel(
   messages: HarnessMessage[],
   model: string,
@@ -62,7 +63,7 @@ export async function callToolModel(
   };
 }
 
-function normalizeToolCalls(toolCalls: OpenAiToolCall[]) {
+function normalizeToolCalls(toolCalls: OpenAiCompatibleToolCall[]) {
   return toolCalls.map((toolCall) => {
     const rawName = toolCall.function.name;
 
